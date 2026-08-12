@@ -1,0 +1,7 @@
+# 科研租户NetworkPolicy发布清单与边界审查
+
+本仓库只包含这一道Kubernetes任务。task目录保存最终正文副本和四个附件，implementation目录保存Reference重建入口，qa目录保存独立检查程序。
+
+GitHub Actions固定使用windows-2025、kubectl1.32.6和内置Kustomize。工作流在两个空目录中各运行两次主程序，完整比较Reference，随后执行一次有效合同变化、一次重复业务键失败关闭、三类输入拒绝和PowerShell清单重建。
+
+仓库中的命名空间、工作负载、地址和业务规则均为自造训练材料，不含飞书记录标识、附件令牌、临时下载地址、账号凭据或原始备份。

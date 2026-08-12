@@ -1,0 +1,74 @@
+name: q2294-windows-repro
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.32.6
+
+      - name: Install locked parser dependency
+        shell: pwsh
+        run: python -m pip install --disable-pip-version-check -r ./qa/requirements.txt
+
+      - name: Record tool paths and block task-process network access
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path ./network-evidence | Out-Null
+          $programs = @(
+            (Get-Command python).Source,
+            (Get-Command kubectl).Source,
+            (Get-Process -Id $PID).Path
+          ) | Select-Object -Unique
+          $rules = @()
+          foreach ($program in $programs) {
+            $name = 'ale-q2294-' + [Guid]::NewGuid().ToString('N')
+            New-NetFirewallRule -DisplayName $name -Direction Outbound -Program $program -Action Block -Profile Any | Out-Null
+            $rules += $name
+          }
+          $rules | Set-Content -Encoding utf8 ./network-evidence/firewall-rules.txt
+          $programs | Set-Content -Encoding utf8 ./network-evidence/blocked-programs.txt
+          Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber | ConvertTo-Json | Set-Content -Encoding utf8 ./network-evidence/windows-host.json
+
+      - name: Rebuild and verify this task
+        shell: pwsh
+        run: python ./qa/windows_verify.py
+
+      - name: Remove task-process firewall rules
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path ./network-evidence/firewall-rules.txt) {
+            Get-Content ./network-evidence/firewall-rules.txt | ForEach-Object {
+              Remove-NetFirewallRule -DisplayName $_ -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Preserve independent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q2294-windows-evidence
+          path: |
+            evidence/**
+            network-evidence/**
+          if-no-files-found: error

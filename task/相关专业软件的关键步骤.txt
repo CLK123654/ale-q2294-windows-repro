@@ -1,0 +1,10 @@
+1.读取命名空间与工作负载标签，建立策略选择器所需的身份范围
+2.解析starter清单中的并列peer、全网CIDR和空出口规则，记录问题资源与字段位置
+3.为tenant-alpha和tenant-beta编写Ingress与Egress默认拒绝策略
+4.按connectivity_rules.csv为租户内API、CoreDNS、共享制品和遥测路径补齐双侧许可
+5.按policy_contract.yaml限定tenant-alpha worker到对象存储的ipBlock、except、TCP和端口
+6.用kubectl kustomize manifests生成built/networkpolicies.yaml并确认只含原生NetworkPolicy
+7.解析装配结果，按requirement_id核对源选择器、目标peer、协议、端口及双侧策略
+8.按命名空间汇总受保护工作负载、相关业务规则和默认拒绝方向
+9.在PowerShell中运行manifest_review.ps1，确认脚本检查客户端版本并执行kubectl kustomize
+10.比较PowerShell生成结果与built文件，确认解析后的对象集合和字段一致

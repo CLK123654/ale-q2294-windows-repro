@@ -1,0 +1,11 @@
+科研平台准备调整tenant-alpha、tenant-beta和shared-platform的网络边界。inventory/namespaces.yaml保存命名空间标签，inventory/workloads.yaml保存工作负载标签。requirements/connectivity_rules.csv列出必须保留的业务路径，requirements/policy_contract.yaml给出默认拒绝方向、对象存储范围和禁止放宽的边界。starter目录中的草案存在目标范围过宽的问题，不能直接进入发布审批。
+
+先审查starter/tenant-policies.yaml，指出并列peer导致范围扩大、全网CIDR和未限定出口目标三类问题。问题记录需要写明资源、实际语义、可观察证据和处理方向，供平台安全负责人确认修改范围。
+
+根据身份快照和连通规则编写networking.k8s.io/v1资源。两个租户默认隔离Ingress和Egress，共享命名空间默认隔离Ingress。租户内应用到本租户API、租户Pod到CoreDNS、租户API到共享制品与遥测服务都要同时具备源侧Egress和目标侧Ingress许可。对象存储出口只开放给tenant-alpha的worker，并采用合同中的CIDR、except、协议和端口。策略可以按职责拆分或合并，但不得扩大命名空间、Pod、端口或地址范围。
+
+把策略放入manifests/tenant-policies.yaml，并编写manifests/kustomization.yaml。使用Kubernetes1.32.6客户端执行kubectl kustomize，将离线装配结果保存为built/networkpolicies.yaml。清单只能包含原生NetworkPolicy，不读取当前context，不连接集群，也不使用CNI私有资源。
+
+reports/starter_findings.csv记录草案问题，reports/policy_rule_review.csv逐条连接requirement_id与源目标选择器、协议、端口及双侧策略证据，reports/rollout_scope.csv按命名空间汇总受保护工作负载、相关业务规则和默认拒绝方向。commands/manifest_review.ps1负责检查客户端版本并重新执行离线装配，供变更审批前重建built文件。
+
+交付manifests、built、reports和commands四个目录。报告中的PASS只表示提交清单与本题输入合同一致，不代表策略已经在真实集群中生效。

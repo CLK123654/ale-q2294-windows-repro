@@ -1,0 +1,7 @@
+支持Windows11。主软件为Kubernetes1.32.6客户端，使用原生kubectl.exe和内置Kustomize完成清单离线装配。
+
+辅助工具可使用PowerShell7、UTF-8文本编辑器以及能够读取CSV和YAML的本地解析器。软件安装阶段可以联网，开始处理输入后只访问本地输入目录和交付目录。Kubernetes按Apache License2.0使用，不要求商业许可。
+
+输入目录保持只读，交付目录需要创建文件和子目录的权限。任务不提供kubeconfig，不需要集群账号，不读取当前context，也不连接Kubernetes集群。运行设备不需要GPU。
+
+主要风险是把并列peer误当成同时匹配、只配置单侧许可、默认拒绝方向不完整、对象存储CIDR过宽、except失效，以及报告结论与装配清单不一致。
